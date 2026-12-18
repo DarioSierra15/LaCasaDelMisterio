@@ -6,6 +6,7 @@ Inventario: array unidimensional  con posiciones fijas:
 Un hueco en null significa que ese objeto no se tiene.
 */
 import java.util.Scanner;
+import util.LectorConsola;
 
 public class JuegoProgramacion {
 
