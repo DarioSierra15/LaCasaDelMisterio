@@ -1,6 +1,6 @@
 /*
 Descripción: juego de aventura de texto con combate único e inventario.
-Inventario: array unidimensional  con posiciones fijas:
+Inventario: array unidimensional con posiciones fijas:
     inventario[0] -> arma  ("Espada" o "Libro")
     inventario[1] -> llave ("Llave")
 Un hueco en null significa que ese objeto no se tiene.
@@ -11,13 +11,14 @@ import util.LectorConsola;
 
 public class JuegoProgramacion {
 
-    static String nombre = "";
-    static final int VIDA_INICIAL = 100;
-    static final int VIDA_INICIAL_ENEMIGO = 50;
-    static int puntosDeVida = VIDA_INICIAL;
-    static int volver;
+    // ===== ATRIBUTOS Y CONSTANTES PRIVADOS =====
+    private static String nombre = "";
+    private static final int VIDA_INICIAL = 100;
+    private static final int VIDA_INICIAL_ENEMIGO = 50;
+    private static int puntosDeVida = VIDA_INICIAL;
+    private static int volver;
 
-    // ===== 1. MAIN: Solo prepara datos y coordina el menú =====
+    // ===== 1. MAIN: Único método public (punto de entrada) =====
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -35,7 +36,7 @@ public class JuegoProgramacion {
     }
 
     // ===== 2. MENÚ =====
-    public static void mostrarMenuPrincipal() {
+    private static void mostrarMenuPrincipal() {
         System.out.println(Colores.CIAN + "\n╔════════════════════════════════════════╗");
         System.out.println("║              MENÚ PRINCIPAL            ║");
         System.out.println("╠════════════════════════════════════════╣");
@@ -47,7 +48,7 @@ public class JuegoProgramacion {
     }
 
     // ===== 3. EJECUTAR OPCIÓN: Delega en un método por cada opción =====
-    public static void ejecutarOpcion(int respuestasMenu, String[] inventario, Scanner scanner) {
+    private static void ejecutarOpcion(int respuestasMenu, String[] inventario, Scanner scanner) {
         switch (respuestasMenu) {
             case 1:
                 iniciarPartida(inventario, scanner);
@@ -65,7 +66,7 @@ public class JuegoProgramacion {
     }
 
     // ===== OPCIÓN 1: INICIO DE PARTIDA =====
-    public static void iniciarPartida(String[] inventario, Scanner scanner) {
+    private static void iniciarPartida(String[] inventario, Scanner scanner) {
         puntosDeVida = VIDA_INICIAL;
         boolean enPartida = true;
 
@@ -89,7 +90,7 @@ public class JuegoProgramacion {
         }
     }
 
-    public static void introduccionHistoria(Scanner scanner) {
+    private static void introduccionHistoria(Scanner scanner) {
         System.out.println("Bienvenido " + Colores.VERDE + nombre + Colores.RESET);
         System.out.println("Empiezas con: " + Colores.VERDE + VIDA_INICIAL + " puntos de vida" + Colores.RESET);
         System.out.println(Colores.CIAN + "-------------------------" + Colores.RESET);
@@ -135,7 +136,7 @@ public class JuegoProgramacion {
         }
     }
 
-    public static void elegirArma(String[] inventario, Scanner scanner) {
+    private static void elegirArma(String[] inventario, Scanner scanner) {
         System.out.println(Colores.CIAN + "\n-------------------------" + Colores.RESET);
         System.out.println("Llegas a un gran salón.");
         LectorConsola.pausa(scanner);
@@ -160,14 +161,9 @@ public class JuegoProgramacion {
         }
     }
 
-    public static void ejecutarCombate(String[] inventario, Scanner scanner) {
+    private static void ejecutarCombate(String[] inventario, Scanner scanner) {
         boolean usaEspada = inventario[0].equals("Espada");
-        String nombreArma;
-        if (usaEspada) {
-            nombreArma = "la espada";
-        } else {
-            nombreArma = "el libro";
-        }
+        String nombreArma = usaEspada ? "la espada" : "el libro";
         int vidaEnemigo = VIDA_INICIAL_ENEMIGO;
 
         System.out.println(Colores.ROJO + "El esqueleto se abalanza sobre ti. ¡Comienza el combate! El enemigo tiene "
@@ -181,13 +177,8 @@ public class JuegoProgramacion {
             int opcionCombate = LectorConsola.pedirEntero(scanner, "", 1, 2);
 
             if (opcionCombate == 1) {
-                int dano;
-                if (usaEspada) {
-                    dano = (int) (Math.random() * 16) + 20; // espada: 20-35
-                } else {
-                    dano = (int) (Math.random() * 6) + 15; // libro: 15-20
-                }
-                vidaEnemigo = vidaEnemigo - dano;
+                int dano = calcularDanoJugador(usaEspada);
+                vidaEnemigo -= dano;
                 System.out.println(Colores.VERDE + "¡Atacas con " + nombreArma + " y causas " + dano + " puntos de daño!" + Colores.RESET);
 
                 if (vidaEnemigo <= 0) {
@@ -195,22 +186,38 @@ public class JuegoProgramacion {
                     break;
                 } else {
                     System.out.println("Al esqueleto aún le quedan " + vidaEnemigo + " puntos de vida.");
-                    int danoEnemigo = (int) (Math.random() * 5) + 5;
-                    puntosDeVida = puntosDeVida - danoEnemigo;
-                    System.out.println(Colores.ROJO + "El esqueleto te contraataca. Pierdes " + danoEnemigo
-                            + " puntos de vida. (Tu vida: " + puntosDeVida + ")" + Colores.RESET);
+                    aplicarContraataqueEnemigo(false);
                 }
             } else {
                 System.out.println("Te pones en guardia y usas " + nombreArma + " para bloquear el golpe.");
-                int danoEnemigoReducido = (int) (Math.random() * 3) + 2;
-                puntosDeVida = puntosDeVida - danoEnemigoReducido;
-                System.out.println(Colores.CIAN + "¡Amortiguas el ataque enemigo! Solo pierdes " + danoEnemigoReducido
-                        + " puntos de vida. (Tu vida: " + puntosDeVida + ")" + Colores.RESET);
+                aplicarContraataqueEnemigo(true);
             }
         }
     }
 
-    public static void desenlaceFinal(String[] inventario, Scanner scanner) {
+    private static int calcularDanoJugador(boolean usaEspada) {
+        if (usaEspada) {
+            return (int) (Math.random() * 16) + 20; // espada: 20-35
+        } else {
+            return (int) (Math.random() * 6) + 15;  // libro: 15-20
+        }
+    }
+
+    private static void aplicarContraataqueEnemigo(boolean bloqueando) {
+        if (bloqueando) {
+            int danoReducido = (int) (Math.random() * 3) + 2;
+            puntosDeVida -= danoReducido;
+            System.out.println(Colores.CIAN + "¡Amortiguas el ataque enemigo! Solo pierdes " + danoReducido
+                    + " puntos de vida. (Tu vida: " + puntosDeVida + ")" + Colores.RESET);
+        } else {
+            int danoEnemigo = (int) (Math.random() * 5) + 5;
+            puntosDeVida -= danoEnemigo;
+            System.out.println(Colores.ROJO + "El esqueleto te contraataca. Pierdes " + danoEnemigo
+                    + " puntos de vida. (Tu vida: " + puntosDeVida + ")" + Colores.RESET);
+        }
+    }
+
+    private static void desenlaceFinal(String[] inventario, Scanner scanner) {
         boolean usaEspada = inventario[0].equals("Espada");
 
         System.out.println(Colores.CIAN + "\n-------------------------" + Colores.RESET);
@@ -282,7 +289,7 @@ public class JuegoProgramacion {
     }
 
     // ===== OPCIÓN 2: PARTIDA ANTERIOR =====
-    public static void mostrarPerfil(String nombre, int puntosDeVida, String[] inventario, Scanner scanner) {
+    private static void mostrarPerfil(String nombre, int puntosDeVida, String[] inventario, Scanner scanner) {
         if (nombre.isEmpty()) {
             System.out.println(Colores.ROJO + "\nNo hay partida anterior." + Colores.RESET);
         } else {
@@ -308,29 +315,29 @@ public class JuegoProgramacion {
     }
 
     // ===== OPCIÓN 3: INSPECCIONAR PISTAS =====
-    public static void inspeccionarPistas(Scanner scanner) {
+    private static void inspeccionarPistas(Scanner scanner) {
         System.out.println(Colores.MORADO + "Futura implementacion..." + Colores.RESET);
         System.out.println("Para volver introduce cualquier numero y pulsa enter");
         volver = LectorConsola.pedirEntero(scanner, "", Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
     // ===== OPCIÓN 4: SALIR DEL JUEGO =====
-    public static void salirDelJuego() {
+    private static void salirDelJuego() {
         System.out.println(Colores.CIAN + "Saliendo del juego..." + Colores.RESET);
     }
 
     // ===== UTILIDADES DE APOYO =====
-    public static void vaciarInventario(String[] inventario) {
+    private static void vaciarInventario(String[] inventario) {
         for (int contador = 0; contador < inventario.length; contador++) {
             inventario[contador] = null;
         }
     }
 
-    public static String pedirNombre(Scanner scanner) {
+    private static String pedirNombre(Scanner scanner) {
         return LectorConsola.pedirTextoNoVacio(scanner, "Introduce el nombre de tu personaje: ");
     }
 
-    public static void mostrarGameOver(Scanner scanner) {
+    private static void mostrarGameOver(Scanner scanner) {
         System.out.println(Colores.ROJO + "\n╔════════════════════════════════════════╗");
         System.out.println("║               GAME OVER                ║");
         System.out.println("╠════════════════════════════════════════╣");
@@ -340,7 +347,7 @@ public class JuegoProgramacion {
         volver = LectorConsola.pedirEntero(scanner, "", Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
-    public static void mostrarFinal(String texto, String color) {
+    private static void mostrarFinal(String texto, String color) {
         System.out.println(color + "\n╔════════════════════════════════════════╗");
         System.out.println("║                 FINAL                  ║");
         System.out.println("╠════════════════════════════════════════╣");
